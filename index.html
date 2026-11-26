@@ -305,6 +305,50 @@
     .form-status.ok { color: #2e6b3a; font-weight: 700; }
     .form-status.err { color: #a3282a; font-weight: 700; }
     .whatsapp-wrap { display: flex; justify-content: center; }
+
+    /* Enquiry popup (appears after 15 seconds) */
+    .popup-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(29, 28, 24, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 1000;
+    }
+    .popup-overlay[hidden] { display: none; }
+    .popup-card {
+      position: relative;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .popup-close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: none;
+      border: 0;
+      font-size: 28px;
+      line-height: 1;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+    .popup-close:hover { color: var(--primary); }
+    .popup-card form { display: flex; flex-direction: column; gap: 16px; }
+    .popup-card .btn { width: 100%; }
+    @media (max-width: 520px) {
+      .popup-card { padding: 24px; }
+    }
     .btn-whatsapp { background: #25D366; color: #fff; padding: 12px 24px; }
     .btn-whatsapp:hover { background: #1ebe5b; }
     .btn-whatsapp[hidden] { display: none; }
@@ -799,6 +843,33 @@
     </div>
   </footer>
 
+  <!-- Enquiry popup (shown after 15 seconds) -->
+  <div class="popup-overlay" id="enquiry-popup" hidden>
+    <div class="popup-card" role="dialog" aria-modal="true" aria-labelledby="popup-title">
+      <button type="button" class="popup-close" id="popup-close" aria-label="Close">&times;</button>
+      <div class="section-head">
+        <h2 id="popup-title">Let’s find the right class for you</h2>
+        <p class="muted">Leave your details and we’ll be in touch to help you choose a class.</p>
+      </div>
+      <form id="popup-form">
+        <div class="field">
+          <label for="popup-name">Your name</label>
+          <input id="popup-name" type="text" placeholder="Enter your name" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="popup-email">Email address</label>
+          <input id="popup-email" type="email" placeholder="Enter your email address" autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="popup-phone">Phone number</label>
+          <input id="popup-phone" type="tel" placeholder="Enter your phone number" autocomplete="tel">
+        </div>
+        <button type="submit" class="btn" id="popup-submit">Send</button>
+        <p id="popup-status" class="form-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+
   <script>
     // ----- Mobile menu -----
     const menuToggle = document.getElementById("menu-toggle");
@@ -871,6 +942,67 @@
       fetch(url, { method: "GET", mode: "no-cors" })
         .then(function () { showSuccess(data.name); })
         .catch(function () { showError(); });
+    });
+
+    // ----- Enquiry popup -----
+    const POPUP_DELAY_MS = 10000;
+    const popup = document.getElementById("enquiry-popup");
+    const popupForm = document.getElementById("popup-form");
+    const popupStatus = document.getElementById("popup-status");
+    const popupSubmit = document.getElementById("popup-submit");
+
+    function openPopup() {
+      popup.hidden = false;
+      sessionStorage.setItem("enquiryPopupShown", "1");
+      document.getElementById("popup-name").focus();
+    }
+
+    function closePopup() {
+      popup.hidden = true;
+    }
+
+    document.getElementById("popup-close").addEventListener("click", closePopup);
+
+    popup.addEventListener("click", function (event) {
+      if (event.target === popup) closePopup(); // click outside the card closes it
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !popup.hidden) closePopup();
+    });
+
+    if (!sessionStorage.getItem("enquiryPopupShown")) {
+      setTimeout(openPopup, POPUP_DELAY_MS);
+    }
+
+    popupForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!popupForm.reportValidity()) return;
+
+      const data = {
+        name: document.getElementById("popup-name").value.trim(),
+        email: document.getElementById("popup-email").value.trim(),
+        phone: document.getElementById("popup-phone").value.trim()
+      };
+      const url = SCRIPT_URL + "?" + new URLSearchParams(data);
+
+      popupStatus.className = "form-status";
+      popupStatus.textContent = "Sending…";
+      popupSubmit.disabled = true;
+
+      fetch(url, { method: "GET", mode: "no-cors" })
+        .then(function () {
+          popupSubmit.disabled = false;
+          popupStatus.className = "form-status ok";
+          popupStatus.textContent = "Thank you! We’ll be in touch soon.";
+          popupForm.reset();
+          setTimeout(closePopup, 2500);
+        })
+        .catch(function () {
+          popupSubmit.disabled = false;
+          popupStatus.className = "form-status err";
+          popupStatus.textContent = "Sorry, something went wrong. Please try again.";
+        });
     });
   </script>
 
