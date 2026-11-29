@@ -306,6 +306,20 @@
     .form-status.err { color: #a3282a; font-weight: 700; }
     .whatsapp-wrap { display: flex; justify-content: center; }
 
+    /* Phone field with fixed +91 prefix */
+    .phone-wrap { position: relative; display: flex; align-items: center; }
+    .phone-prefix {
+      position: absolute;
+      left: 17px;
+      font-family: 'Andika', sans-serif;
+      font-size: 15px;
+      line-height: 24px;
+      font-weight: 700;
+      color: var(--ink);
+      pointer-events: none;
+    }
+    .phone-wrap input { padding-left: 52px; }
+
     /* Enquiry popup (appears after 15 seconds) */
     .popup-overlay {
       position: fixed;
@@ -680,7 +694,7 @@
             <div class="form-row">
               <div class="field">
                 <label for="phone">Phone number</label>
-                <input id="phone" name="phone" type="tel" inputmode="numeric" placeholder="Enter your phone number" autocomplete="tel">
+                <div class="phone-wrap"><span class="phone-prefix" aria-hidden="true">+91</span><input id="phone" name="phone" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Enter a 10-digit mobile number" placeholder="10-digit mobile number" autocomplete="tel"></div>
               </div>
               <div></div>
             </div>
@@ -862,7 +876,7 @@
         </div>
         <div class="field">
           <label for="popup-phone">Phone number</label>
-          <input id="popup-phone" type="tel" inputmode="numeric" placeholder="Enter your phone number" autocomplete="tel">
+          <div class="phone-wrap"><span class="phone-prefix" aria-hidden="true">+91</span><input id="popup-phone" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Enter a 10-digit mobile number" placeholder="10-digit mobile number" autocomplete="tel"></div>
         </div>
         <button type="submit" class="btn" id="popup-submit">Send</button>
         <p id="popup-status" class="form-status" role="status" aria-live="polite"></p>
@@ -924,12 +938,13 @@
 
     form.addEventListener("submit", function (event) {
       event.preventDefault();
+      checkPhone(document.getElementById("phone"));
       if (!form.reportValidity()) return;
 
       const data = {
         name: document.getElementById("name").value.trim(),
         email: document.getElementById("email").value.trim(),
-        phone: document.getElementById("phone").value.trim()
+        phone: formatPhone("phone")
       };
 
       const url = SCRIPT_URL + "?" + new URLSearchParams(data);
@@ -977,12 +992,13 @@
 
     popupForm.addEventListener("submit", function (event) {
       event.preventDefault();
+      checkPhone(document.getElementById("popup-phone"));
       if (!popupForm.reportValidity()) return;
 
       const data = {
         name: document.getElementById("popup-name").value.trim(),
         email: document.getElementById("popup-email").value.trim(),
-        phone: document.getElementById("popup-phone").value.trim()
+        phone: formatPhone("popup-phone")
       };
       const url = SCRIPT_URL + "?" + new URLSearchParams(data);
 
@@ -1025,8 +1041,22 @@
       filterInput(document.getElementById(id), NAME_NOT_ALLOWED);
     });
     ["phone", "popup-phone"].forEach(function (id) {
-      filterInput(document.getElementById(id), PHONE_NOT_ALLOWED);
+      const el = document.getElementById(id);
+      filterInput(el, PHONE_NOT_ALLOWED);
+      el.addEventListener("input", function () { checkPhone(el); });
     });
+
+    // Phone must be exactly 10 digits when filled in (the field itself is optional).
+    function checkPhone(input) {
+      const v = input.value;
+      input.setCustomValidity(v && v.length !== 10 ? "Please enter a 10-digit mobile number." : "");
+    }
+
+    // Returns "+91XXXXXXXXXX" for the sheet, or "" if the phone was left blank.
+    function formatPhone(id) {
+      const digits = document.getElementById(id).value.replace(/\D/g, "");
+      return digits ? "+91" + digits : "";
+    }
   </script>
 
 </body>
