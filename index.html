@@ -680,7 +680,7 @@
             <div class="form-row">
               <div class="field">
                 <label for="phone">Phone number</label>
-                <input id="phone" name="phone" type="tel" placeholder="Enter your phone number" autocomplete="tel">
+                <input id="phone" name="phone" type="tel" inputmode="numeric" placeholder="Enter your phone number" autocomplete="tel">
               </div>
               <div></div>
             </div>
@@ -862,7 +862,7 @@
         </div>
         <div class="field">
           <label for="popup-phone">Phone number</label>
-          <input id="popup-phone" type="tel" placeholder="Enter your phone number" autocomplete="tel">
+          <input id="popup-phone" type="tel" inputmode="numeric" placeholder="Enter your phone number" autocomplete="tel">
         </div>
         <button type="submit" class="btn" id="popup-submit">Send</button>
         <p id="popup-status" class="form-status" role="status" aria-live="polite"></p>
@@ -1003,6 +1003,29 @@
           popupStatus.className = "form-status err";
           popupStatus.textContent = "Sorry, something went wrong. Please try again.";
         });
+    });
+
+    // ----- Input rules: name = letters only, phone = digits only -----
+    // Characters that are not allowed are removed as the visitor types or pastes.
+    function filterInput(input, pattern) {
+      input.addEventListener("input", function () {
+        const cleaned = input.value.replace(pattern, "");
+        if (cleaned !== input.value) {
+          const pos = input.selectionStart - (input.value.length - cleaned.length);
+          input.value = cleaned;
+          input.setSelectionRange(Math.max(pos, 0), Math.max(pos, 0));
+        }
+      });
+    }
+
+    const NAME_NOT_ALLOWED = /[^\p{L}\s.'-]/gu;   // letters, spaces, . ' -
+    const PHONE_NOT_ALLOWED = /\D/g;               // anything that is not 0-9
+
+    ["name", "popup-name"].forEach(function (id) {
+      filterInput(document.getElementById(id), NAME_NOT_ALLOWED);
+    });
+    ["phone", "popup-phone"].forEach(function (id) {
+      filterInput(document.getElementById(id), PHONE_NOT_ALLOWED);
     });
   </script>
 
